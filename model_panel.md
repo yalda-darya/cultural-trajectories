@@ -34,18 +34,6 @@ different mechanism per model. This table is the honest core of the methods sect
    measured ~0 thinking tokens, so in practice it behaved single-pass, but this is a
    floor and should be recorded as such rather than as equivalent to the others' zero.
 
-## Meta — evaluated and excluded
-
-Meta's current model, **Muse Spark 1.1**, is a reasoning model whose reasoning
-**cannot be disabled**: `reasoning_effort` runs `minimal`→`xhigh`, and `minimal` is
-the floor (the API rejects `none`). A Turkey pilot at `minimal` produced ~590
-reasoning tokens per call (≈ 655 output tokens/call vs. ~50–70 for the single-pass
-legs), confirming it does not meet the elicitation condition. Meta's non-reasoning
-option is the discontinued Llama line (Llama 3.3 70B is two generations old and, on
-the openness axis, redundant with Qwen). Meta is therefore excluded from the main
-panel. If a reasoning-vs-single-pass contrast is pursued, Muse Spark belongs in that
-separate sub-analysis with its own framing and k — not as a peer here.
-
 ## Normalization
 
 Type A (single-scale distributions) use a sum-normalization band of 0.10; Type C
@@ -55,3 +43,20 @@ rather than dropped. The band was applied **uniformly across all four models** v
 `scripts/reflag_type_c.py` (raw values are preserved in the JSONL regardless of flag,
 so the policy is applied at analysis time without re-running). Report each model's
 Type C non-usable / renormalized rate as a measurement-quality observation.
+
+## Survey-recall run (C3), December 2026
+
+The C3 condition was elicited in December 2026, several months after the C0–C2
+runs, with the same four model ids, the same single-pass settings, k = 10, no
+temperature sent, and `PROMPT_VERSION 2026-07-20.1`. Only the condition wrapper
+differs from C2 (see `condition_wrappers.C3` in `config/item_bank_W4toW7.json`;
+its `scope` note still reads "reliability subset only", which describes the original
+plan, not the run: C3 was elicited for the full C2 grid). No model had web search or
+any other tool enabled; the runner sends no tool definitions.
+
+Because the model ids are served versions that can change, a drift check was run
+first: Turkey's C2 cells were re-elicited at k = 5 and compared with the August
+values. [State the drift statistic here.] Ratios: Claude 1.30, GPT 1.22, Gemini 1.74,
+Qwen 1.15. All four were treated as the same served model; the per-model values are
+reported in the paper's appendix.
+
