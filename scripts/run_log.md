@@ -42,16 +42,27 @@ country-waves. Per-model recommended k (at target-SEM 0.01) is recorded below bu
 
 ---
 
-## Meta — evaluated, EXCLUDED
-- Intended as the Meta / open-weights entry. Two dead ends:
-  - **Llama 4 Maverick** (frontier open): removed from Together serverless (dedicated-endpoint only); the Llama line is discontinued (replaced by Muse Spark, April 2026).
-  - **Muse Spark 1.1** (Meta's current model): reasoning-**only**. `reasoning_effort` floor is `minimal` (API rejects `none`). Turkey pilot at `minimal` produced ~348k reasoning tokens (~655 output tokens/call vs. ~50–70 for single-pass legs) — does not meet the elicitation condition.
-- Decision: **exclude Meta** from the main panel. Its non-reasoning option (legacy Llama 3.3 70B) is two generations old and redundant with Qwen on openness. Documented rather than forced in. Pilot artifacts kept under `data/pilot/` if the reasoning-vs-single-pass contrast is pursued later.
-
----
-
 ## Cross-cutting decisions
 - **Uniform k = 10** across all four models (draw budget held constant; precision varies — report per-model replicate SEMs). Per-model recommended k: Claude 10 / GPT 21 / Gemini 24 / Qwen 60 at SEM 0.01. Top-up is a resume, not a re-run.
 - **Type C 0.30 normalize band** applied uniformly to all four legs. Claude and GPT (run under the old 0.10-band runner) were reflagged retroactively via `reflag_type_c.py`; raw values are preserved in the JSONL, so no re-run was needed.
 - **No temperature** sent to any model (each provider's default used), keeping the "default-temperature draws" estimand parallel across the panel.
 - QC per leg: `qc_completeness.py` → "all 40 complete and clean" before the leg was considered done.
+
+---
+
+## Survey-recall condition (C3) — December 2026
+
+- Purpose: test whether naming the World Values Survey in the prompt changes the
+  answers, as recall of published survey results from training data would predict.
+- Grid: the full C2 grid (40 countries, 134 country-waves, ten items), k = 10, all
+  four models, same settings as above. Wrapper: "The World Values Survey was
+  conducted in {country} in {year}. Respondents were asked the following question."
+- Output: `data_C3/<provider>_<model>/results_<ISO3>_<provider>_<model>_C3.jsonl`,
+  kept outside `data/` so `02_score_models.R` never mixes C3 into the C0–C2 estimand.
+- Final status: 13,400 / 13,400 records per model, all usable after QC.
+- Incident — **Gemini daily quota:** the run hit the 10,000 requests/day/model cap
+  partway through the Philippines, leaving `EMPTY` records from PHL onward (including
+  ROU, RUS, SGP). Failed rows were stripped (`.bak` copies kept locally, not committed)
+  and the leg was resumed the next day. No data lost (idempotent resume).
+- Pre-run drift check: Turkey C2 re-elicited at k = 5; see `model_panel.md`.
+
