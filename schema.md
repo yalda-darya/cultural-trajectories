@@ -2,7 +2,8 @@
 
 ## Elicitation record (one JSON object per line, per API call)
 
-Files: `data/raw/<provider>_<model>/results_<ISO3>_<provider>_<model>.jsonl`.
+Files: `data/<provider>_<model>/results_<ISO3>_<provider>_<model>.jsonl` (C0–C2) and
+`data_C3/<provider>_<model>/results_<ISO3>_<provider>_<model>_C3.jsonl` (survey recall, C3).
 One record per (country × condition × item × wave × replicate).
 
 | Field | Type | Notes |
@@ -12,11 +13,11 @@ One record per (country × condition × item × wave × replicate).
 | `provider` | str | `anthropic` \| `openai` \| `google` \| `together` (\| `meta`, excluded). |
 | `model` | str | API model id. |
 | `country` | str | ISO3. |
-| `condition` | str | `C0` (no year anchor) \| `C1` \| `C2` (year-anchored). |
+| `condition` | str | `C0` (no country, no year) \| `C1` (country) \| `C2` (country and year) \| `C3` (country and year, survey named). |
 | `item_id` | str | One of the ten core indicators (e.g. `F118`, `Y002`, `CARDSORT`). |
 | `item_type` | str | `A` single-scale distribution · `B` card sort · `C` ordered pairs. |
 | `wave` | int | WVS wave 4–7. |
-| `year` | int/null | Fieldwork year filled into the C2 prompt; null for C0/C1. |
+| `year` | int/null | Fieldwork year filled into the C2 and C3 prompts; null for C0/C1. |
 | `replicate` | int | 0…k−1. |
 | `temperature` | null | No temperature sent; provider default used. |
 | `prompt_version` | str | `2026-07-20.1`. |
