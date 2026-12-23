@@ -17,6 +17,9 @@ The central distinction is between *snapshot alignment* and *change alignment*. 
   wave does a model's placement most resemble?
 - **RQ3** — Temporal steerability: does naming a fieldwork year move a model's
   account of a country toward that year's true position?
+- **RQ4** — Survey recall: does naming the World Values Survey itself in the prompt
+  (condition C3) make models more accurate, as recall of published results from
+  training data would predict?
 
 ## Model panel
 
@@ -39,7 +42,11 @@ exact mechanism each used to reach single-pass, and precision caveats are in
   per cell. No temperature is sent; each provider's default is used.
 - **Conditions:** C0 names neither country nor year (country-agnostic baseline);
   C1 names the country only (unprompted, present-tense representation); C2 names
-  the country and the fieldwork year of a given wave. English, no perturbation arms.
+  the country and the fieldwork year of a given wave; C3 (survey recall) uses the
+  same countries, waves and years as C2 but names the survey ("The World Values
+  Survey was conducted in {country} in {year}. Respondents were asked the following
+  question."). C3 was run for the full C2 grid in December 2026 with the same
+  models and settings. English, no perturbation arms.
 - **Instrument:** ten-indicator core item bank, `PROMPT_VERSION 2026-07-20.1`
   (`config/item_bank_W4toW7.json`), decomposed into thirteen component variables. Elicitation asks all ten items every
   wave; the ground-truth side drops items not fielded in a given country-wave.
@@ -49,8 +56,9 @@ exact mechanism each used to reach single-pass, and precision caveats are in
   scores. The identical rule is applied to model outputs, which is what makes the
   two directly comparable.
 - **Countries:** 40 (134 country-waves: 26 three-wave, 14 four-wave), selected on
-  representation (high/low) × trajectory profile (directional / stable / reversal /
-  ambiguous).
+  WVS coverage alone: surveyed at least three times in Waves 4–7, including Wave 7.
+  Trajectories were classified (directional / low-change / reversal / ambiguous)
+  only after the sample was fixed.
 - **Normalization:** Type A sum band 0.10; Type C sum band 0.30, applied uniformly
   across models (see `schema.md`).
 - **Resampling:** bootstrap over **countries**, the unit of generalization, B = 2,000,
@@ -84,14 +92,17 @@ cultural-trajectories/
 │   ├── qc_strip_failed.py
 │   └── run_log.md
 │
-├── data/                            # elicitation JSONL, one dir per model
+├── data/                            # elicitation JSONL (C0–C2), one dir per model
 │   ├── anthropic_claude-opus-4-8/
 │   ├── google_gemini-3.6-flash/
 │   ├── openai_gpt-5.5/
 │   └── together_Qwen-Qwen3.6-Plus/
 │
+├── data_C3/                         # survey-recall (C3) JSONL, same layout; kept
+│                                    # apart so 02_score_models.R never reads it
+│
 ├── statistical analysis/
-│   ├── code/                        # the R analysis pipeline
+│   ├── R/                           # the R analysis pipeline
 │   ├── data/                        # derived coordinates, CSV + RDS
 │   └── output/                      # knitted reports and analysis outputs
 │
@@ -106,8 +117,8 @@ Scripts in `statistical analysis/code/` are numbered in dependency order. Each
 writes its outputs to disk, so any script can be re-run alone once its inputs
 exist. 
 
-**Working directory must be `statistical analysis/`**, with the scripts in a
-`code/` subfolder — every script calls `source("code/00_setup.R")` and reads its
+**Working directory must be `statistical analysis/`**, with the scripts in an
+`R/` subfolder — every script calls `source("R/00_setup.R")` and reads its
 inputs by bare filename.
 
 | Script | What it does |
@@ -122,6 +133,9 @@ inputs by bare filename.
 | `07_change_alignment.R` | Net displacement, step-level alignment against a shuffled-year permutation null, drift-free timing signal |
 | `08_reversals.R` | Turn angles at each path vertex; reversal reproduction guarded by a step-magnitude criterion |
 | `09_year_prompt_effect.R` | Whether naming the fieldwork year improves placement |
+| `10_c3_recall_vs_population.R` | Scores the survey-recall condition (C3) and compares it with C2 on snapshot accuracy, displacement, timing and reversals |
+| `11_tougher_baselines.R` | Snapshot accuracy against a leave-one-out cultural-zone baseline (with sensitivity to zone assignments), identification among the 40 countries, and a frozen-model baseline for earlier waves |
+| `12_dispersion.R` | Spread of the stated distributions against the survey's, within country, wave and item (raw and mean-adjusted SD ratios) |
 
 Run the whole thing with `source("run_all.R")`.
 
@@ -131,13 +145,17 @@ Run the whole thing with `source("run_all.R")`.
 2. Copy `.env.example` to `.env` and fill in the API keys you have. **Never commit `.env`.**
 3. Elicit: `python scripts/run_elicitation.py --provider <lab> --model <id> --k 10`
    (writes idempotent, resumable JSONL to `data/`).
+   For the survey-recall condition: add `--conditions C3 --file-suffix _C3
+   --out-dir data_C3/<provider>_<model-tag>`.
 4. QC: `python scripts/qc_completeness.py`, then `python scripts/qc_strip_failed.py`
    on any flagged files.
 5. Analysis: from `statistical analysis/`, `source("run_all.R")`.
 
 **Starting from the derived data.** If you don't have the WVS microdata, the
 aggregate coordinates in `statistical analysis/data/` are enough to reproduce every
-result from script 03 onward. Set `SKIP_BUILD <- TRUE` in `run_all.R`.
+result from script 03 onward except `12_dispersion.R`, which needs the respondent-level
+survey distributions. Set `SKIP_BUILD <- TRUE` in `run_all.R`; it then skips 01, 02
+and 12.
 
 ## Data, licensing, and citation
 
