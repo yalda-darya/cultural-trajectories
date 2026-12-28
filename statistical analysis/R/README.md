@@ -15,7 +15,7 @@ Ground truth: WVS Waves 4–7, 40 countries, 134 country-waves.
 ## Running the pipeline
 
 ```r
-source("run_all.R")
+source("R/run_all.R")
 ```
 
 Scripts are numbered in dependency order and each writes its outputs to disk,
