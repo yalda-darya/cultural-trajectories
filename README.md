@@ -74,7 +74,6 @@ cultural-trajectories/
 ├── .gitignore
 ├── .env.example                     # names the keys, holds none of them
 ├── requirements.txt                 # Python deps
-├── sessionInfo.txt                  # R environment of record
 ├── model_panel.md                   # per-model methods table and exclusions
 ├── schema.md                        # JSONL record format + flag taxonomy
 │
@@ -113,13 +112,19 @@ cultural-trajectories/
 
 ## The statistical pipeline
 
-Scripts in `statistical analysis/code/` are numbered in dependency order. Each
+Scripts in `statistical analysis/R/` are numbered in dependency order. Each
 writes its outputs to disk, so any script can be re-run alone once its inputs
-exist. 
+exist.
 
 **Working directory must be `statistical analysis/`**, with the scripts in an
 `R/` subfolder — every script calls `source("R/00_setup.R")` and reads its
-inputs by bare filename.
+inputs by bare filename. The derived inputs are stored one level down, so **copy
+them up before running anything**. From the repository root:
+
+```sh
+cd "statistical analysis"
+cp data/* ../config/c2_year_spine.csv .
+```
 
 | Script | What it does |
 |---|---|
@@ -129,7 +134,7 @@ inputs by bare filename.
 | `03_snapshot_alignment.R` | Distance to each country's most recent surveyed position, C1 and C2, with paired bootstrap and per-country error |
 | `04_axis_bias_compression.R` | Signed per-axis bias and cross-country spread ratios, both conditions |
 | `05_c0_baseline_relocation.R` | Country-agnostic baseline, how far naming the country relocates the answer, which societies the default already resembles |
-| `06_implicit_anchor.R` | Which wave the unprompted placement most resembles; lag in years and in wave-steps |
+| `06_implicit_anchor.R` | Which wave the unprompted placement most resembles; lag in years and in wave-steps, each compared with an error-only benchmark (the lag that placement error of the same size would produce by itself) |
 | `07_change_alignment.R` | Net displacement, step-level alignment against a shuffled-year permutation null, drift-free timing signal |
 | `08_reversals.R` | Turn angles at each path vertex; reversal reproduction guarded by a step-magnitude criterion |
 | `09_year_prompt_effect.R` | Whether naming the fieldwork year improves placement |
@@ -137,11 +142,14 @@ inputs by bare filename.
 | `11_tougher_baselines.R` | Snapshot accuracy against a leave-one-out cultural-zone baseline (with sensitivity to zone assignments), identification among the 40 countries, and a frozen-model baseline for earlier waves |
 | `12_dispersion.R` | Spread of the stated distributions against the survey's, within country, wave and item (raw and mean-adjusted SD ratios) |
 
-Run the whole thing with `source("run_all.R")`.
+Run the whole thing with `source("R/run_all.R")`, from `statistical analysis/`. See
+"Reproduce" for what a full run needs.
 
 ## Reproduce
 
-1. `pip install -r requirements.txt`. R packages are recorded in `sessionInfo.txt`.
+1. `pip install -r requirements.txt`. The analysis scripts use the R packages
+   `dplyr`, `tidyr`, `purrr`, `readr`, `tibble`, `jsonlite` and `haven`; the figure
+   code also uses `ggplot2`, `patchwork`, `forcats`, `scales` and `readxl`.
 2. Copy `.env.example` to `.env` and fill in the API keys you have. **Never commit `.env`.**
 3. Elicit: `python scripts/run_elicitation.py --provider <lab> --model <id> --k 10`
    (writes idempotent, resumable JSONL to `data/`).
@@ -149,13 +157,21 @@ Run the whole thing with `source("run_all.R")`.
    --out-dir data_C3/<provider>_<model-tag>`.
 4. QC: `python scripts/qc_completeness.py`, then `python scripts/qc_strip_failed.py`
    on any flagged files.
-5. Analysis: from `statistical analysis/`, `source("run_all.R")`.
+5. Analysis: copy the inputs as described above, then, from `statistical analysis/`:
+
+   ```r
+   Sys.setenv(FM_ELICITATION_DIR = "../data")  # where script 02 finds the JSONL
+   source("R/run_all.R")
+   ```
+
+   Scripts 01, 02 and 12 also need the WVS microdata subset
+   (`WVS_subset_40countries_W4toW7.rds`), which is not redistributed here.
 
 **Starting from the derived data.** If you don't have the WVS microdata, the
 aggregate coordinates in `statistical analysis/data/` are enough to reproduce every
 result from script 03 onward except `12_dispersion.R`, which needs the respondent-level
-survey distributions. Set `SKIP_BUILD <- TRUE` in `run_all.R`; it then skips 01, 02
-and 12.
+survey distributions. Copy the inputs as described above, set `SKIP_BUILD <- TRUE` in
+`R/run_all.R` (it then skips 01, 02 and 12), and run `source("R/run_all.R")`.
 
 ## Data, licensing, and citation
 
